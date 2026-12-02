@@ -1,0 +1,188 @@
+```{r}
+library(readxl)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+set.seed(125450102)
+
+file_path <- "~/Downloads/Dataset_ADS_Bkakak.xlsx"
+
+file.exists(file_path)  
+
+raw_df <- read_excel(file_path, sheet = "Nilai ADS Lengkap")
+
+dim(raw_df)       
+glimpse(raw_df)   
+tail(raw_df)      
+
+df <- raw_df %>%
+  rename(
+    observasi   = `Observasi (Praktik)`,
+    presentasi  = `Unjuk Kerja (Presentasi)`,
+    tes_lisan   = `Tes Lisan (Tugas Kelompok)`,
+    tugas_ind   = `Tugas Individu`,
+    uts         = `Tes Tulis (UTS)`,
+    uas         = `Tes Tulis (UAS)`,
+    partisipasi = `Partisipasi (Quiz)`,
+    nilai_akhir = `Nilai Akhir`
+  )
+
+cat("\n=== Jumlah NA perkolom (sebelum dibersihkan) ===\n")
+print(colSums(is.na(df)))
+
+komponen <- c("observasi", "presentasi", "tes_lisan", "tugas_ind",
+              "uts", "uas", "partisipasi")
+
+n_sebelum <- nrow(df)
+df <- df %>% drop_na(all_of(c(komponen, "nilai_akhir")))
+
+cat("\nMahasiswa sebelum :", n_sebelum,
+    "\nMahasiswa sesudah :", nrow(df),
+    "\nBaris dibuang     :", n_sebelum - nrow(df), "\n")   
+
+df <- df %>%
+  mutate(
+    skor_mandiri  = (0.20 * observasi + 0.10 * tugas_ind + 0.10 * partisipasi) / 0.40,
+    skor_kelompok = (0.20 * tes_lisan + 0.10 * presentasi) / 0.30,
+    skor_ujian    = (0.15 * uts + 0.15 * uas) / 0.30,
+
+    nilai_cek = 0.20 * observasi + 0.10 * tugas_ind + 0.10 * partisipasi +
+                0.20 * tes_lisan + 0.10 * presentasi +
+                0.15 * uts + 0.15 * uas,
+
+    status_lulus = factor(ifelse(nilai_akhir >= 65, "Lulus (>=65)", "Belum Lulus (<65)")),
+    kat_ujian = factor(
+      case_when(
+        skor_ujian < 20  ~ "Rendah (<20)",
+        skor_ujian <= 40 ~ "Sedang (20-40)",
+        TRUE             ~ "Tinggi (>40)"
+      ),
+      levels = c("Rendah (<20)", "Sedang (20-40)", "Tinggi (>40)")
+    )
+  )
+
+max(abs(df$nilai_akhir - df$nilai_cek))
+
+head(df)
+table(df$kat_ujian)  
+
+buat_heatmap <- function(data, judul, subjudul, warna_tinggi) {
+  kor <- cor(data, method = "pearson")
+  print(round(kor, 2))
+
+  kor_long <- as.data.frame(as.table(round(kor, 2)))
+  names(kor_long) <- c("Var1", "Var2", "Korelasi")
+
+  ggplot(kor_long, aes(x = Var1, y = Var2, fill = Korelasi)) +
+    geom_tile(color = "white") +
+    geom_text(aes(label = sprintf("%.2f", Korelasi)), size = 3.5) +
+    scale_fill_gradient2(low = "#e53e3e", mid = "white", high = warna_tinggi,
+                         midpoint = 0, limit = c(-1, 1)) +
+    labs(title = judul, subtitle = subjudul, x = "", y = "") +
+    theme_minimal() +
+    theme(axis.text.x = element_text(angle = 35, hjust = 1))
+}
+
+print(buat_heatmap(
+  df %>% select(all_of(c(komponen, "nilai_akhir"))),
+  "Heatmap Korelasi Antar Komponen Awal ADS",
+  "Hubungan 7 komponen penilaian sebelum agregasi",
+  "#2b6cb0"
+))
+
+print(buat_heatmap(
+  df %>% select(skor_mandiri, skor_kelompok, skor_ujian, nilai_akhir),
+  "Heatmap Korelasi Setelah Agregasi",
+  "Mandiri 40%, Kelompok 30%, Ujian 30%",
+  "#2f855a"
+))
+
+data_agg <- df %>% select(skor_mandiri, skor_kelompok, skor_ujian, nilai_akhir)
+
+calc_skew <- function(x) mean(((x - mean(x)) / sd(x))^3)
+
+ringkasan <- data.frame(
+  Variabel = names(data_agg),
+  Mean     = sapply(data_agg, function(x) round(mean(x), 4)),
+  SD       = sapply(data_agg, function(x) round(sd(x), 4)),
+  Median   = sapply(data_agg, function(x) round(median(x), 4)),
+  IQR      = sapply(data_agg, function(x) round(IQR(x), 4)),
+  Min      = sapply(data_agg, min),
+  Max      = sapply(data_agg, max),
+  Skewness = sapply(data_agg, function(x) round(calc_skew(x), 4))
+)
+cat("\n=== Ringkasan statistik variabel teragregasi ===\n")
+print(ringkasan, row.names = FALSE)
+
+stem(df$nilai_akhir)
+
+print(ggplot(df, aes(x = nilai_akhir)) +
+        geom_dotplot(binwidth = 1.5, fill = "#2b6cb0", color = "white") +
+        labs(title = "Dot Plot Nilai Akhir", x = "Nilai Akhir", y = "Frekuensi Relatif") +
+        theme_minimal())
+
+print(ggplot(df, aes(x = nilai_akhir)) +
+        geom_histogram(bins = 15, fill = "#3182ce", color = "white") +
+        labs(title = "Histogram Nilai Akhir", x = "Nilai Akhir", y = "Jumlah Mahasiswa") +
+        theme_minimal())
+
+cat("\n=== Tabel kontingensi kategori ujian VS kelulusan ===\n")
+tab_cat <- table(df$kat_ujian, df$status_lulus)
+print(tab_cat)
+print(round(prop.table(tab_cat, margin = 1) * 100, 2))   # persen per baris
+
+print(ggplot(df, aes(x = kat_ujian, fill = status_lulus)) +
+        geom_bar(position = "fill") +
+        labs(title = "Proporsi Kelulusan Berdasarkan Kategori Skor Ujian Tulis",
+             x = "Kategori Ujian Tulis", y = "Proporsi", fill = "Status") +
+        theme_minimal())
+
+samp_mean <- replicate(1000, mean(sample(df$nilai_akhir, 30)))
+samp_prop <- replicate(1000, mean(sample(as.numeric(df$nilai_akhir >= 65), 30)))
+samp_var  <- replicate(1000, var(sample(df$skor_ujian, 30)))
+
+par(mfrow = c(1, 3))
+hist(samp_mean, main = "Sampling: Mean Nilai Akhir", xlab = "Mean",     col = "#90cdf4")
+hist(samp_prop, main = "Sampling: Proporsi Lulus",   xlab = "Proporsi", col = "#9ae6b4")
+hist(samp_var,  main = "Sampling: Varians Ujian",    xlab = "Varians",  col = "#fbd38d")
+par(mfrow = c(1, 1))
+
+cat("\n=== Selang kepercayaan & uji hipotesis ===\n")
+print(t.test(df$nilai_akhir, mu = 65))                  
+print(prop.test(sum(df$nilai_akhir >= 65), nrow(df)))   
+print(t.test(df$uas, df$uts, paired = TRUE))            
+print(wilcox.test(df$uas, df$uts, paired = TRUE))       
+
+cat("\n=== Ringkasan perkelompok ===\n")
+print(df %>%
+        group_by(kat_ujian) %>%
+        summarise(Jumlah_Mhs = n(),
+                  Mean_NA    = round(mean(nilai_akhir), 4),
+                  SD_NA      = round(sd(nilai_akhir), 4),
+                  Median_NA  = round(median(nilai_akhir), 4)))
+
+anova_model <- aov(nilai_akhir ~ kat_ujian, data = df)
+print(summary(anova_model))
+print(TukeyHSD(anova_model))
+
+print(bartlett.test(nilai_akhir ~ kat_ujian, data = df))   
+print(kruskal.test(nilai_akhir ~ kat_ujian, data = df))   
+
+tabel_anova <- summary(anova_model)[[1]]
+f_val  <- round(tabel_anova$`F value`[1], 2)
+p_val  <- tabel_anova$`Pr(>F)`[1]
+teks_p <- ifelse(p_val < 0.0001, "p < 0,0001", paste0("p = ", round(p_val, 4)))
+
+print(ggplot(df, aes(x = kat_ujian, y = nilai_akhir, fill = kat_ujian)) +
+        geom_boxplot(alpha = 0.85, outlier.color = "red") +
+        stat_summary(fun = mean, geom = "point", shape = 18, size = 3.5, color = "black") +
+        labs(
+          title = "One-Way ANOVA: Nilai Akhir Berdasarkan Kategori Ujian Tulis",
+          subtitle = paste0("F = ", f_val, " (", teks_p, ")  |  Titik hitam = rata-rata"),
+          x = "Kategori Skor Ujian Tulis (Rata-rata UTS & UAS)",
+          y = "Nilai Akhir"
+        ) +
+        theme_minimal() +
+        theme(legend.position = "none"))
+```
