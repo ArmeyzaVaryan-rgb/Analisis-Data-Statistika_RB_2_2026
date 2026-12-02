@@ -26,7 +26,7 @@ Proyek ini berawal dari kekhawatiran terhadap hasil nilai mata kuliah **Analisis
 
 - **Jumlah Data (`n`):** 125
 - **Metode Pengolahan:** One-Way ANOVA & Analisis Korelasi
-- **Alur Pengolahan:** Cleaning & Agregasi Data $\rightarrow$ Pengelompokan Data $\rightarrow$ Metode Analisis Data $\rightarrow$ Visualisasi Data
+- **Alur Pengolahan:** Cleaning & Agregasi Data -> Pengelompokan Data -> Metode Analisis Data -> Visualisasi Data
 - **Output Visualisasi:** Heatmap, Boxplot (One-Way ANOVA), dan Histogram Distribusi Data Nilai Akhir
 
 ---
