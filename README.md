@@ -1,5 +1,22 @@
 # Analisis Perbedaan Nilai Akhir Mata Ujian Kuliah ADS Berdasarkan Kategori Ujian Tulis Dengan Metode One-Way Anova
 
+**Mata Kuliah**: Analisis Data Statistika 2026
+
+Dosen Pengampu: 1. Mika Alvionita S, M.Si (MAS) 
+2. Dewi Indra Setiawan, M.Si. (DIS) 
+3. Febri Dwi Irawati, M.Si (FDI) 
+
+Penulis: 1. Jauza Virna Radyta (125450009) 
+2. Rafael Petrus Gilbert Silitonga (125450012) 
+3. Armeyza Varyan (125450024) 
+4. Dendy Noverianto (125450030)
+5. Zaky Firmansyah (125450027) 
+6. Melania Felycitas Gisella Manurung (125450063) 
+7. Lidya Tirza Hanum (125450096) 
+8. Citra Handayani Pakpahan (125450105) 
+9. Muhammad Ayyas Haidar Farros (125450105) 
+
+
 ## Latar Belakang
 
 Proyek ini berawal dari kekhawatiran terhadap hasil nilai mata kuliah **Analisis Data Statistik (ADS)**, khususnya mengenai kemungkinan mahasiswa dinyatakan lulus atau tidak lulus. Kekhawatiran tersebut muncul karena terdapat berbagai aspek penilaian yang dapat memengaruhi hasil akhir, sehingga kami tertarik untuk mengetahui bagaimana aspek-aspek tersebut berkontribusi terhadap persentase kelulusan mahasiswa.
@@ -26,7 +43,7 @@ Proyek ini berawal dari kekhawatiran terhadap hasil nilai mata kuliah **Analisis
 
 - **Jumlah Data (`n`):** 125
 - **Metode Pengolahan:** One-Way ANOVA & Analisis Korelasi
-- **Alur Pengolahan:** Cleaning & Agregasi Data $\rightarrow$ Pengelompokan Data $\rightarrow$ Metode Analisis Data $\rightarrow$ Visualisasi Data
+- **Alur Pengolahan:** Cleaning & Agregasi Data --> Pengelompokan Data --> Metode Analisis Data --> Visualisasi Data
 - **Output Visualisasi:** Heatmap, Boxplot (One-Way ANOVA), dan Histogram Distribusi Data Nilai Akhir
 
 ---
