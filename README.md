@@ -99,4 +99,3 @@ Histogram menunjukkan pergeseran distribusi skor yang nyata antara UTS dan UAS (
 - Mika Alvionita S, M.Si (MAS)
 - Dewi Indra Setiawan, M.Si. (DIS)
 - Febri Dwi Irawati, M.Si (FDI)
-````[cite: 14]
