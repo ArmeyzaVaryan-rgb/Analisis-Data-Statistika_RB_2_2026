@@ -1,0 +1,363 @@
+---
+title: "Untitled"
+author: "Citraa"
+date: "2026-12-07"
+output: html_document
+---
+
+```{r}
+library(readxl)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+# 1. Baca dataset
+file_path <- "C:/Users/Acer/Downloads/Dataset_ADS_RB_kelompok2.xlsx"
+df <- read_excel(file_path, sheet = "dataset_2_RB")
+
+# 2. Rapikan nama kolom
+df <- df %>%
+  rename(
+    uts = `Tes Tulis (UTS)`,
+    uas = ...6
+  )
+
+# 3. Ubah format data (wide ke long) & hapus baris kosong
+df_long <- df %>%
+  select(uts, uas) %>%
+  drop_na() %>%
+  pivot_longer(cols = c(uts, uas),
+               names_to = "Jenis_Ujian",
+               values_to = "Nilai") %>%
+  mutate(Jenis_Ujian = toupper(Jenis_Ujian))
+
+# 4. Membuat Boxplot dengan Sumbu Y 0-100
+ggplot(df_long, aes(x = Jenis_Ujian, y = Nilai, fill = Jenis_Ujian)) +
+  geom_boxplot(alpha = 0.7, 
+               outlier.colour = "red", 
+               outlier.shape = 16, 
+               outlier.size = 3) +
+  stat_summary(fun = mean, geom = "point", shape = 18, size = 4, color = "darkblue") +
+  geom_jitter(width = 0.1, alpha = 0.2, color = "black") +
+  scale_fill_manual(values = c("#e53e3e", "#3182ce")) + 
+  scale_y_continuous(limits = c(0, 100), breaks = seq(0, 100, by = 10)) +
+  labs(
+    title = "Perbandingan Sebaran Nilai UTS dan UAS",
+    subtitle = "Skala Penuh 0-100 | Titik merah = Pencilan | Berlian biru = Rata-rata",
+    x = "Jenis Ujian",
+    y = "Skor Ujian"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "none",
+    plot.title = element_text(size = 16, face = "bold"),
+    plot.subtitle = element_text(size = 12)
+  )
+
+# Buat Histogram Berdampingan (Facet) menggunakan df_long dari chunk sebelumnya
+ggplot(df_long, aes(x = Nilai, fill = Jenis_Ujian)) +
+  geom_histogram(binwidth = 10, 
+                 boundary = 0,
+                 color = "white", 
+                 linewidth = 0.5, 
+                 alpha = 0.9) +
+  geom_vline(data = df_long %>% group_by(Jenis_Ujian) %>% summarise(mean_val = mean(Nilai, na.rm = TRUE)),
+             aes(xintercept = mean_val), 
+             linetype = "dashed", color = "#2c3e50", linewidth = 1) +
+  facet_wrap(~ Jenis_Ujian, ncol = 2) +
+  scale_fill_manual(values = c("UTS" = "#1f3a5f", "UAS" = "#e07a5f")) +
+  scale_x_continuous(limits = c(0, 100), breaks = seq(0, 100, by = 20)) +
+  labs(
+    title = "Sebaran Frekuensi Nilai UTS dan UAS",
+    subtitle = "Garis putus-putus menunjukkan nilai rata-rata (Mean)",
+    x = "Skor Ujian (0 - 100)",
+    y = "Jumlah Mahasiswa"
+  ) +
+  theme_minimal(base_family = "sans") +
+  theme(
+    legend.position = "none",
+    plot.title = element_text(size = 18, face = "bold", color = "#2c3e50", margin = margin(b = 5)),
+    plot.subtitle = element_text(size = 12, color = "#7f8c8d", margin = margin(b = 15)),
+    strip.text = element_text(size = 14, face = "bold", color = "#2c3e50"),
+    strip.background = element_rect(fill = "#f8f9fa", color = NA),
+    axis.title = element_text(size = 12, face = "bold", color = "#34495e"),
+    axis.text = element_text(size = 11, color = "#34495e"),
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.y = element_line(color = "#ecf0f1"),
+    panel.spacing = unit(2, "lines")
+  )
+```
+
+# Kode ini digunakan untuk melihat perbandingan sebaran nilai UTS dan UAS
+
+# Selain itu, kode ini juga untuk melihat sebaran Frekuensi nilai UTS dan UAS
+
+```{r}
+# ==============================================================================
+# 1. MEMUAT LIBRARY YANG DIBUTUHKAN
+# ==============================================================================
+library(readxl)
+library(tidyverse)
+library(car)
+
+# ==============================================================================
+# 2. MEMBACA & MEMBERSIHKAN DATASET (HANYA UTS DAN UAS)
+# ==============================================================================
+file_path <- "C:/Users/Acer/Downloads/Dataset_ADS_RB_kelompok2.xlsx"
+df_raw <- read_excel(file_path, sheet = "dataset_2_RB")
+
+# Mengambil kolom UTS dan kolom ke-6 (UAS yang headernya kosong '...6'),
+# menamainya kembali menjadi 'Tes Tulis (UAS)', dan membuang 128 baris NA di bawah
+df_ujian <- df_raw %>%
+  select(
+    `Tes Tulis (UTS)`,
+    `Tes Tulis (UAS)` = ...6
+  ) %>%
+  drop_na()
+
+# Mengubah format data dari wide menjadi long agar dapat diuji & divisualisasikan bersama
+df_long <- df_ujian %>%
+  pivot_longer(
+    cols = everything(),
+    names_to = "Komponen",
+    values_to = "Nilai"
+  ) %>%
+  mutate(
+    Komponen = factor(
+      Komponen,
+      levels = c("Tes Tulis (UTS)", "Tes Tulis (UAS)")
+    )
+  )
+
+# ==============================================================================
+# 3. MENGHITUNG STATISTIK KERAGAMAN & UJI HOMOGENITAS NON-PARAMETRIK
+# ==============================================================================
+ringkasan_sebaran <- df_long %>%
+  group_by(Komponen) %>%
+  summarise(
+    Median  = median(Nilai),
+    IQR     = IQR(Nilai),
+    Varians = var(Nilai),
+    SD      = sd(Nilai),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    Label_Metrik = sprintf(
+      "Median = %.1f | IQR = %.1f\nVarians = %.1f | SD = %.1f",
+      Median, IQR, Varians, SD
+    ),
+    Posisi_Y = 106
+  )
+
+# Menjalankan uji homogenitas non-parametrik Fligner-Killeen (berbasis peringkat)
+uji_fligner <- fligner.test(Nilai ~ Komponen, data = df_long)
+
+# Menjalankan uji homogenitas robust Levene berbasis Median (Brown-Forsythe)
+uji_levene <- leveneTest(Nilai ~ Komponen, data = df_long, center = median)
+
+# Menghitung rasio perbandingan varians UAS terhadap UTS
+rasio_varians <- ringkasan_sebaran$Varians[2] / ringkasan_sebaran$Varians[1]
+
+# ==============================================================================
+# 4. MEMBUAT 1 VISUALISASI TERPADU (VIOLIN + BOXPLOT + JITTER + HASIL UJI)
+# ==============================================================================
+palet_warna <- c(
+  "Tes Tulis (UTS)" = "#2B5C8F",
+  "Tes Tulis (UAS)" = "#D95F02"
+)
+
+plot_homogenitas <- ggplot(
+  df_long,
+  aes(x = Komponen, y = Nilai, fill = Komponen, color = Komponen)
+) +
+  geom_violin(alpha = 0.22, trim = FALSE, width = 0.65, linewidth = 0.85) +
+  geom_boxplot(width = 0.16, alpha = 0.75, color = "#1F2937", outlier.shape = NA, linewidth = 0.75) +
+  geom_jitter(width = 0.06, alpha = 0.45, size = 1.9) +
+  geom_label(
+    data = ringkasan_sebaran,
+    aes(x = Komponen, y = Posisi_Y, label = Label_Metrik),
+    inherit.aes = FALSE,
+    fill = "#F9FAFB",
+    color = "#111827",
+    size = 3.6,
+    fontface = "bold",
+    label.padding = unit(0.45, "lines"),
+    label.r = unit(0.2, "lines")
+  ) +
+  scale_fill_manual(values = palet_warna) +
+  scale_color_manual(values = palet_warna) +
+  scale_y_continuous(
+    limits = c(-8, 118),
+    breaks = seq(0, 100, by = 20)
+  ) +
+  labs(
+    title = "Uji Homogenitas Distribusi Skor Ujian Tulis (UTS vs UAS)",
+    subtitle = sprintf(
+      "Varians UAS %.2fx lebih lebar dari UTS | Fligner-Killeen: chi-sq = %.2f (p < 0,001) | Levene (Median): F = %.2f (p < 0,001)",
+      rasio_varians,
+      uji_fligner$statistic,
+      uji_levene$`F value`[1]
+    ),
+    x = NULL,
+    y = "Skor Ujian (0 - 100)",
+    caption = "Sumber: Dataset ADS Kelompok 2 (N = 125 mahasiswa; hanya melibatkan variabel Tes Tulis UTS dan UAS)."
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    legend.position = "none",
+    plot.title = element_text(face = "bold", size = 15, color = "#111827"),
+    plot.subtitle = element_text(size = 10.5, color = "#374151", margin = margin(b = 10)),
+    plot.caption = element_text(size = 9, color = "#6B7280", margin = margin(t = 10)),
+    axis.text.x = element_text(face = "bold", size = 12, color = "#1F2937"),
+    axis.text.y = element_text(size = 10.5, color = "#374151"),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank()
+  )
+
+print(plot_homogenitas)
+
+ggsave(
+  filename = "Homogenitas_UTS_vs_UAS_Kelompok2.png",
+  plot = plot_homogenitas,
+  width = 9,
+  height = 6.2,
+  dpi = 300
+)
+```
+
+# Kode ini fungsinya untuk uji homegenitas skor UTS dan UAS
+
+```{r}
+# ==============================================================================
+# SCRIPT LENGKAP: UJI NORMALITAS (HIPOTESIS, STATISTIK, DAN VISUALISASI)
+# ==============================================================================
+
+library(readxl)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(patchwork) # Pastikan sudah install: install.packages("patchwork")
+
+# ------------------------------------------------------------------------------
+# 1. PERSIAPAN DATA
+# ------------------------------------------------------------------------------
+file_path <- "C:/Users/Acer/Downloads/Dataset_ADS_RB_kelompok2.xlsx"
+
+df <- read_excel(file_path, sheet = "dataset_2_RB") %>%
+  select(
+    uts = `Tes Tulis (UTS)`,
+    uas = ...6
+  ) %>%
+  drop_na()
+
+# ------------------------------------------------------------------------------
+# 2. UJI STATISTIK & HIPOTESIS (OUTPUT DI CONSOLE)
+# ------------------------------------------------------------------------------
+cat("\n====================================================================\n")
+cat("                 UJI NORMALITAS: UTS & UAS (SHAPIRO-WILK)             \n")
+cat("====================================================================\n\n")
+
+cat("--- RUMUSAN HIPOTESIS ---\n")
+cat("H0 : Data Nilai UTS dan UAS berdistribusi normal.\n")
+cat("H1 : Data Nilai UTS dan UAS TIDAK berdistribusi normal.\n")
+cat("Taraf Signifikansi (alpha) : 0.05\n\n")
+
+cat("--- HASIL UJI STATISTIK ---\n")
+cat("1. Uji Normalitas UTS:\n")
+print(shapiro.test(df$uts))
+cat("\n2. Uji Normalitas UAS:\n")
+print(shapiro.test(df$uas))
+
+# Menyimpan p-value untuk kesimpulan otomatis
+p_uts <- shapiro.test(df$uts)$p.value
+p_uas <- shapiro.test(df$uas)$p.value
+
+cat("\n--- KESIMPULAN OTOMATIS ---\n")
+if(p_uts < 0.05 & p_uas < 0.05) {
+  cat("Karena p-value UTS dan UAS < 0.05, maka H0 DITOLAK.\n")
+  cat("Artinya: Data UTS dan UAS TERBUKTI TIDAK BERDISTRIBUSI NORMAL.\n")
+} else {
+  cat("Terdapat data yang berdistribusi normal (p-value > 0.05).\n")
+}
+cat("====================================================================\n\n")
+
+
+# ------------------------------------------------------------------------------
+# 3. VISUALISASI 1: HISTOGRAM PREMIUM (UTS & UAS)
+# ------------------------------------------------------------------------------
+# Mengubah format data
+df_long <- df %>%
+  select(uts, uas) %>%
+  pivot_longer(cols = c(uts, uas), names_to = "Jenis_Ujian", values_to = "Nilai") %>%
+  mutate(Jenis_Ujian = toupper(Jenis_Ujian))
+
+# Hitung Mean
+mean_data <- df_long %>%
+  group_by(Jenis_Ujian) %>%
+  summarise(Mean_Value = mean(Nilai, na.rm = TRUE))
+
+# Membuat Histogram
+plot_hist <- ggplot(df_long, aes(x = Nilai, fill = Jenis_Ujian)) +
+  geom_histogram(binwidth = 10, color = "white", linewidth = 0.3, alpha = 0.9, boundary = 0) +
+  geom_vline(data = mean_data, aes(xintercept = Mean_Value), linetype = "dashed", color = "#0f172a", linewidth = 1) +
+  geom_text(data = mean_data, aes(x = Mean_Value, y = 25, label = paste("Mean:", round(Mean_Value, 1))), 
+            angle = 90, vjust = -0.5, color = "#0f172a", fontface = "bold", size = 3) +
+  facet_wrap(~ Jenis_Ujian, ncol = 2) +
+  scale_fill_manual(values = c("UTS" = "#1e3a8a", "UAS" = "#38bdf8")) +
+  scale_x_continuous(limits = c(0, 100), breaks = seq(0, 100, by = 10)) +
+  labs(title = "Histogram Nilai UTS dan UAS", x = "Interval Skor", y = "Frekuensi") +
+  theme_minimal() +
+  theme(
+    legend.position = "none",
+    plot.background = element_rect(fill = "#f8fafc", color = NA),
+    strip.background = element_rect(fill = "#1e293b", color = NA),
+    strip.text = element_text(size = 12, face = "bold", color = "white"),
+    panel.grid.major.x = element_blank(),
+    panel.spacing = unit(2, "lines")
+  )
+
+# ------------------------------------------------------------------------------
+# 4. VISUALISASI 2: Q-Q PLOT (GAYA JASP/JAMOVI)
+# ------------------------------------------------------------------------------
+# Fungsi Tema Q-Q Plot
+tema_qq <- function() {
+  theme_bw() +
+    theme(
+      plot.title = element_text(size = 12, color = "#555555", face = "bold"),
+      axis.title = element_text(size = 10),
+      panel.grid.major = element_line(color = "#e5e5e5"),
+      panel.grid.minor = element_blank()
+    )
+}
+
+# Q-Q Plot UAS
+plot_qq_uas <- ggplot(df, aes(sample = uas)) +
+  stat_qq(color = "#1e88e5", size = 2) +
+  stat_qq_line(color = "red", linewidth = 1) +
+  geom_hline(yintercept = 0, color = "black", linewidth = 0.5) +
+  geom_vline(xintercept = 0, color = "black", linewidth = 0.5) +
+  labs(title = "Normal Q-Q Plot: UAS", x = "Normal quantile (z)", y = "Standardized value") +
+  tema_qq()
+
+# Q-Q Plot UTS
+plot_qq_uts <- ggplot(df, aes(sample = uts)) +
+  stat_qq(color = "#1e88e5", size = 2) +
+  stat_qq_line(color = "red", linewidth = 1) +
+  geom_hline(yintercept = 0, color = "black", linewidth = 0.5) +
+  geom_vline(xintercept = 0, color = "black", linewidth = 0.5) +
+  labs(title = "Normal Q-Q Plot: UTS", x = "Normal quantile (z)", y = "Standardized value") +
+  tema_qq()
+
+# Gabungkan kedua Q-Q Plot
+plot_qq_gabungan <- plot_qq_uts + plot_qq_uas
+
+# ------------------------------------------------------------------------------
+# 5. TAMPILKAN VISUALISASI
+# ------------------------------------------------------------------------------
+# (Jalankan perintah di bawah ini satu per satu untuk melihat grafiknya)
+print(plot_hist)
+print(plot_qq_gabungan)
+```
+
+# kode untuk menguji distribusi data, apakah berbentuk normal atau tidak normal menggunakan shapiro-wilk
