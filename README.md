@@ -5,7 +5,7 @@ Proyek Tugas Besar Mata Kuliah **Analisis Data Statistik (ADS)** — Program Stu
 ---
 
 ## 📌 Latar Belakang
-Berawal dari kekhawatiran terhadap tingkat kelulusan mahasiswa pada mata kuliah **Analisis Data Statistik (ADS)**, proyek ini bertujuan menganalisis bagaimana komponen ujian tulis (UTS dan UAS) berkontribusi terhadap capaian akademik dan persentase kelulusan mahasiswa ($n = 125$).
+Berawal dari kekhawatiran terhadap tingkat kelulusan mahasiswa pada mata kuliah **Analisis Data Statistik (ADS)**, proyek ini bertujuan menganalisis bagaimana komponen ujian tulis (UTS dan UAS) berkontribusi terhadap capaian akademik dan persentase kelulusan mahasiswa (n = 125).
 
 ---
 
