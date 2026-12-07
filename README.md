@@ -225,7 +225,7 @@ ggplot(df_long, aes(x = Nilai, fill = Jenis_Ujian)) +
 ## 👥 Tim Penyusun — Kelompok 2 (Kelas RB)
 
 **Anggota Kelompok:**
-- Jaliza Virna Raditya
+- Jauza Virna Raditya
 - Rafael Petrus Gilbert Silitonga
 - Armeyza Varyan
 - Dendy Nofrianto
